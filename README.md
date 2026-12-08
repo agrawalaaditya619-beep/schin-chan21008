@@ -78,15 +78,19 @@ Opening `index.html` directly from disk also works, since everything is bundled.
 
 ## Deploy to GitHub Pages
 
-This repo includes [`.github/workflows/pages.yml`](.github/workflows/pages.yml), which publishes the site on every push to `main`.
+**Deploy with GitHub Pages (branch-based, no workflow needed):**
 
-**One-time setup:**
+1. Open **Settings → Pages** in the repo.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Branch: **`main`**, folder: **`/ (root)`**, then **Save**.
+4. Your game is live at `https://<your-username>.github.io/<repo-name>/` (first build takes ~1 minute).
 
-1. Push the repo to GitHub (see the commands below if you haven't yet).
-2. Open **Settings → Pages** in the repo.
-3. Under **Build and deployment → Source**, choose **GitHub Actions**.
-4. Push to `main` (or run the **Deploy to GitHub Pages** workflow manually from the Actions tab).
-5. Your game is live at `https://<your-username>.github.io/<repo-name>/`.
+**Optional — auto-deploy on every push via Actions:** the workflow file is provided below. Add it through the GitHub web UI (your browser session can write workflow files even when a PAT can't):
+
+1. In the repo, click **Add file → Create new file**.
+2. Name it `.github/workflows/pages.yml`.
+3. Paste the contents from [`pages.yml`](#optional-workflow-file) at the bottom of this README.
+4. Commit directly to `main`. Then switch **Settings → Pages → Source** to **GitHub Actions**.
 
 **First push from this folder:**
 
@@ -113,7 +117,7 @@ git push -u origin main
 │   ├── baloo2-latin.woff2     # display font (OFL)
 │   ├── patrick-hand-latin.woff2
 │   └── OFL-*.txt              # font licenses
-├── .github/workflows/pages.yml# GitHub Pages deployment
+├── (optional) .github/workflows/pages.yml  # GitHub Pages deployment via Actions
 ├── LICENSE
 └── README.md
 ```
@@ -142,6 +146,50 @@ Measured on headless Chromium (3 runs, medians) with a scripted five-move game:
 | Computer's turn latency | ~210 ms |
 
 Design choices that keep it quick: vector-only crayon strokes (no per-mark SVG filters), self-hosted subset fonts with `preload`, no runtime dependencies, and a ~1 ms minimax search on a 3×3 board.
+
+## Optional workflow file
+
+<details>
+<summary><code>.github/workflows/pages.yml</code> — paste this into the web UI</summary>
+
+```yaml
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+```
+
+</details>
 
 ## Fonts and credits
 
