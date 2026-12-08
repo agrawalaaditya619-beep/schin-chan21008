@@ -4,13 +4,30 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Shin-chan Tic Tac Toe</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+<meta name="description" content="A Crayon Shin-chan themed tic-tac-toe game." />
+<link rel="preload" href="fonts/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin />
 <style>
+  @font-face {
+    font-family: "Baloo 2";
+    font-style: normal;
+    font-weight: 600 800;
+    font-display: swap;
+    src: url("fonts/baloo2-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  @font-face {
+    font-family: "Patrick Hand";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/patrick-hand-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
   :root {
     --paper: #fffaf0;
-    --paper-2: #ffeec9;
     --ink: #2f2419;
     --muted: #8a7660;
     --x: #e63946;      /* Shin-chan crayon red */
@@ -54,7 +71,7 @@
   .game {
     position: relative;
     width: min(470px, 100%);
-    padding: 24px 24px 22px;
+    padding: 22px 24px 20px;
     border-radius: 26px;
     background: var(--paper);
     border: 3px dashed #e9d6b0;
@@ -62,6 +79,19 @@
       0 24px 50px -24px rgba(120, 85, 40, 0.55),
       0 3px 0 rgba(255, 255, 255, 0.9) inset;
     transform: rotate(-0.5deg);
+  }
+
+  /* little crayon sun doodle in the corner */
+  .game::after {
+    content: "";
+    position: absolute;
+    top: -13px;
+    right: 16px;
+    width: 46px;
+    height: 46px;
+    pointer-events: none;
+    background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ffb703' stroke-width='6' stroke-linecap='round'%3E%3Ccircle cx='50' cy='50' r='19'/%3E%3Cpath d='M50 6v13M50 81v13M6 50h13M81 50h13M19 19l9 9M72 72l9 9M81 19l-9 9M28 72l-9 9'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+    opacity: 0.85;
   }
 
   header {
@@ -75,15 +105,15 @@
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
   .shin {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
     flex: 0 0 auto;
     filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.08));
   }
 
   h1 {
     margin: 0;
-    font-size: 1.32rem;
+    font-size: 1.28rem;
     line-height: 1.05;
     font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
     font-weight: 800;
@@ -95,7 +125,7 @@
   h1 span {
     display: block;
     font-family: "Patrick Hand", cursive;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 400;
     letter-spacing: 0.06em;
     color: var(--o);
@@ -118,12 +148,12 @@
     background: transparent;
     color: #a08b6d;
     font: inherit;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    padding: 6px 10px;
+    padding: 6px 9px;
     border-radius: 999px;
     cursor: pointer;
-    transition: color 0.2s, background 0.2s, transform 0.12s;
+    transition: color 0.2s, background 0.2s;
     white-space: nowrap;
   }
 
@@ -133,16 +163,127 @@
     box-shadow: 0 2px 0 #d98200;
   }
 
+  /* ---- players ---- */
+
+  .players {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+
+  .player {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 16px;
+    background: #fffdf6;
+    border: 2px solid #ead9b8;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
+  }
+
+  .player .avatar {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    display: block;
+  }
+
+  .player .avatar svg { width: 100%; height: 100%; display: block; }
+
+  .player .avatar .alt { display: none; }
+
+  [data-mode="cpu"] .player[data-player="o"] .avatar .main { display: none; }
+  [data-mode="cpu"] .player[data-player="o"] .avatar .alt { display: block; }
+
+  .player[data-player="o"] { flex-direction: row-reverse; text-align: right; }
+
+  .player-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1; }
+
+  .player-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+
+  .player-score {
+    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .player[data-player="x"].active {
+    border-color: var(--x);
+    background: #fff2f2;
+    transform: translateY(-2px) rotate(-1deg);
+    box-shadow: 0 4px 0 -1px rgba(230, 57, 70, 0.3);
+  }
+
+  .player[data-player="x"].active .player-score { color: var(--x); }
+
+  .player[data-player="o"].active {
+    border-color: var(--o);
+    background: #eef6ff;
+    transform: translateY(-2px) rotate(1deg);
+    box-shadow: 0 4px 0 -1px rgba(27, 110, 194, 0.3);
+  }
+
+  .player[data-player="o"].active .player-score { color: var(--o); }
+
+  .vs-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 2px 6px;
+    min-width: 46px;
+    text-align: center;
+  }
+
+  .vs-badge .vs {
+    font-family: "Baloo 2", ui-rounded, sans-serif;
+    font-weight: 800;
+    font-size: 0.86rem;
+    color: #b08968;
+    line-height: 1;
+  }
+
+  .vs-badge .draws {
+    font-size: 0.62rem;
+    line-height: 1.15;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  .vs-badge .draws b {
+    display: block;
+    font-family: "Baloo 2", ui-rounded, sans-serif;
+    font-size: 0.9rem;
+    color: #b08968;
+  }
+
+  /* ---- status ---- */
+
   .status {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 46px;
+    min-height: 42px;
     margin-bottom: 14px;
-    padding: 8px 16px;
+    padding: 7px 14px;
     text-align: center;
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 700;
     color: var(--ink);
     background: #fff6e2;
@@ -156,10 +297,10 @@
   .status::after {
     content: "";
     position: absolute;
-    bottom: -10px;
-    left: 26px;
-    width: 16px;
-    height: 16px;
+    bottom: -9px;
+    left: 24px;
+    width: 14px;
+    height: 14px;
     background: inherit;
     border-right: 2px solid #ead9b8;
     border-bottom: 2px solid #ead9b8;
@@ -174,8 +315,9 @@
   }
 
   .turn-dot {
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
+    flex: 0 0 auto;
     border-radius: 50%;
     background: var(--x);
     box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.18);
@@ -192,6 +334,8 @@
   .status.draw { background: #eef6ff; border-color: #b6d8f5; color: #46769f; }
   .status.draw::after { border-color: #b6d8f5; }
 
+  /* ---- board ---- */
+
   .board-wrap { position: relative; }
 
   .board {
@@ -199,6 +343,16 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 9px;
     aspect-ratio: 1;
+  }
+
+  .win-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 2;
   }
 
   .cell {
@@ -258,48 +412,12 @@
     50% { transform: rotate(1deg) scale(1.02); }
   }
 
-  .scoreboard {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
-    margin-top: 16px;
-  }
-
-  .score {
-    padding: 8px 6px 7px;
-    text-align: center;
-    border-radius: 14px;
-    background: #fff6e2;
-    border: 2px solid #ead9b8;
-  }
-
-  .score .label {
-    display: block;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    margin-bottom: 1px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .score .value {
-    font-size: 1.25rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
-  }
-
-  .score[data-player="x"] .value { color: var(--x); }
-  .score[data-player="o"] .value { color: var(--o); }
-  .score[data-player="draw"] .value { color: #b08968; }
+  /* ---- actions ---- */
 
   .actions {
     display: flex;
-    gap: 10px;
-    margin-top: 14px;
+    gap: 9px;
+    margin-top: 16px;
   }
 
   .btn {
@@ -337,23 +455,43 @@
   .btn.ghost:hover { color: var(--ink); background: #fff8e4; }
   .btn.ghost:active { box-shadow: 0 1px 0 #ead9b8; }
 
+  .btn.icon {
+    flex: 0 0 46px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
+  .btn.icon svg { width: 20px; height: 20px; }
+
+  .btn .slash { display: none; }
+  .btn.muted .slash { display: inline; }
+  .btn.muted .waves { display: none; }
+
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .footer-note {
-    margin: 14px 0 0;
+    margin: 13px 0 0;
     text-align: center;
     font-size: 0.74rem;
     color: var(--muted);
     letter-spacing: 0.03em;
   }
 
-  @media (max-width: 420px) {
+  @media (max-width: 430px) {
     .game { padding: 16px; border-radius: 20px; }
-    h1 { font-size: 1.12rem; }
-    .shin { width: 44px; height: 44px; }
-    .mode-switch button { padding: 5px 8px; font-size: 0.72rem; }
+    h1 { font-size: 1.1rem; }
+    .shin { width: 42px; height: 42px; }
+    .mode-switch button { padding: 5px 7px; font-size: 0.72rem; }
     .board { gap: 7px; }
-    .status { font-size: 0.92rem; }
+    .status { font-size: 0.9rem; }
+    .player .avatar { width: 38px; height: 38px; }
+    .player { padding: 5px 6px; gap: 5px; }
+    .player-name { font-size: 0.74rem; }
+    .player-score { font-size: 1.05rem; }
+    .vs-badge { min-width: 36px; padding: 0 2px; }
+    .vs-badge .draws { font-size: 0.56rem; }
+    .btn { font-size: 0.88rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -363,17 +501,21 @@
 </head>
 <body>
 
-<!-- crayon texture filter used by the X and O strokes -->
+<!-- shared crayon texture filters -->
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
   <defs>
     <filter id="crayon" x="-20%" y="-20%" width="140%" height="140%">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G" />
     </filter>
+    <filter id="crayon-line" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.055" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
   </defs>
 </svg>
 
-<main class="game" aria-labelledby="title">
+<main class="game" id="game" data-mode="2p" aria-labelledby="title">
   <header>
     <div class="brand">
       <svg class="shin" viewBox="0 0 100 100" aria-hidden="true">
@@ -395,32 +537,91 @@
     </div>
   </header>
 
+  <section class="players" aria-label="Players">
+    <div class="player" id="player-x" data-player="x">
+      <span class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 100 100" filter="url(#crayon)">
+          <path d="M17 100 q4 -21 33 -21 q29 0 33 21 z" fill="#e63946" stroke="#8f1f28" stroke-width="2.6" />
+          <path d="M42 82 q8 9 16 0" fill="#fffaf0" stroke="#8f1f28" stroke-width="2" />
+          <ellipse cx="50" cy="52" rx="28" ry="26" fill="#ffe0bd" stroke="#3b2b20" stroke-width="2.6" />
+          <path d="M32 31 q6 -15 15 -8 q6 -11 15 -4 q10 -2 8 11" fill="#2c1d14" stroke="#2c1d14" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="M26 45 q9 -6 17 -1" fill="none" stroke="#2c1d14" stroke-width="6" stroke-linecap="round" />
+          <path d="M57 44 q9 -5 17 1" fill="none" stroke="#2c1d14" stroke-width="6" stroke-linecap="round" />
+          <circle cx="34" cy="56" r="4" fill="#2c1d14" />
+          <circle cx="66" cy="56" r="4" fill="#2c1d14" />
+          <ellipse cx="24" cy="64" rx="6" ry="4" fill="#ff9aa2" opacity="0.85" />
+          <ellipse cx="76" cy="64" rx="6" ry="4" fill="#ff9aa2" opacity="0.85" />
+          <path d="M39 68 q11 10 22 0" fill="none" stroke="#3b2b20" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="player-meta">
+        <span class="player-name" id="label-x">Shin-chan</span>
+        <span class="player-score" id="score-x">0</span>
+      </span>
+    </div>
+
+    <div class="vs-badge">
+      <span class="vs">vs</span>
+      <span class="draws"><b id="score-draw">0</b>draws</span>
+    </div>
+
+    <div class="player" id="player-o" data-player="o">
+      <span class="avatar" aria-hidden="true">
+        <!-- Kazama (2 players) -->
+        <svg class="main" viewBox="0 0 100 100" filter="url(#crayon)">
+          <path d="M17 100 q4 -21 33 -21 q29 0 33 21 z" fill="#3f9e7c" stroke="#21654d" stroke-width="2.6" />
+          <path d="M40 81 l10 9 l10 -9" fill="#fffaf0" stroke="#21654d" stroke-width="2" />
+          <ellipse cx="50" cy="53" rx="27" ry="26" fill="#ffeada" stroke="#3b2b20" stroke-width="2.6" />
+          <path d="M21 53 q-2 -31 29 -31 q31 0 29 31 q-2 -13 -10 -17 q-18 -5 -38 0 q-8 4 -10 17 z" fill="#221a17" stroke="#221a17" stroke-width="2.6" stroke-linejoin="round" />
+          <path d="M45 22 q4 -11 13 -8" fill="none" stroke="#221a17" stroke-width="5" stroke-linecap="round" />
+          <path d="M28 44 q8 -3 14 1" fill="none" stroke="#2c1d14" stroke-width="3.4" stroke-linecap="round" />
+          <path d="M58 45 q7 -4 14 -1" fill="none" stroke="#2c1d14" stroke-width="3.4" stroke-linecap="round" />
+          <ellipse cx="35" cy="55" rx="3" ry="4" fill="#2c1d14" />
+          <ellipse cx="65" cy="55" rx="3" ry="4" fill="#2c1d14" />
+          <ellipse cx="25" cy="64" rx="5" ry="3.4" fill="#ffb3ad" opacity="0.7" />
+          <ellipse cx="75" cy="64" rx="5" ry="3.4" fill="#ffb3ad" opacity="0.7" />
+          <path d="M43 69 q7 6 14 0" fill="none" stroke="#3b2b20" stroke-width="2.6" stroke-linecap="round" />
+        </svg>
+        <!-- Action Kamen (vs computer) -->
+        <svg class="alt" viewBox="0 0 100 100" filter="url(#crayon)">
+          <path d="M15 100 q3 -22 35 -22 q32 0 35 22 z" fill="#e63946" stroke="#8f1f28" stroke-width="2.6" />
+          <path d="M50 79 l-9 21 h18 z" fill="#ffd23f" stroke="#b98a00" stroke-width="2" />
+          <ellipse cx="50" cy="53" rx="27" ry="26" fill="#ffe0bd" stroke="#3b2b20" stroke-width="2.6" />
+          <path d="M23 46 q27 -13 54 0 q-2 13 -27 13 q-25 0 -27 -13 z" fill="#e63946" stroke="#8f1f28" stroke-width="2.6" />
+          <ellipse cx="38" cy="51" rx="9" ry="6" fill="#ffe066" stroke="#8f1f28" stroke-width="2" />
+          <ellipse cx="62" cy="51" rx="9" ry="6" fill="#ffe066" stroke="#8f1f28" stroke-width="2" />
+          <path d="M41 69 q9 7 18 0" fill="none" stroke="#3b2b20" stroke-width="2.8" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="player-meta">
+        <span class="player-name" id="label-o">Kazama</span>
+        <span class="player-score" id="score-o">0</span>
+      </span>
+    </div>
+  </section>
+
   <div class="status" id="status" role="status" aria-live="polite">
     <span class="turn"><span class="turn-dot" id="turn-dot"></span><span id="status-text">Shin-chan's turn</span></span>
   </div>
 
   <div class="board-wrap">
     <div class="board" id="board" role="grid" aria-label="Shin-chan tic tac toe board"></div>
-  </div>
-
-  <div class="scoreboard" aria-label="Scoreboard">
-    <div class="score" data-player="x">
-      <span class="label" id="label-x">Shin-chan</span>
-      <span class="value" id="score-x">0</span>
-    </div>
-    <div class="score" data-player="draw">
-      <span class="label">Draws</span>
-      <span class="value" id="score-draw">0</span>
-    </div>
-    <div class="score" data-player="o">
-      <span class="label" id="label-o">Kazama</span>
-      <span class="value" id="score-o">0</span>
-    </div>
+    <svg class="win-line" id="win-line" viewBox="0 0 3 3" preserveAspectRatio="none" aria-hidden="true"></svg>
   </div>
 
   <div class="actions">
     <button type="button" class="btn primary" id="new-round">New round</button>
     <button type="button" class="btn ghost" id="reset-score">Reset score</button>
+    <button type="button" class="btn ghost icon" id="sound-toggle" aria-pressed="true" aria-label="Mute sound" title="Mute sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" fill="currentColor" stroke="none" />
+        <g class="waves">
+          <path d="M15.5 9a4.5 4.5 0 0 1 0 6" />
+          <path d="M18.5 6.5a8 8 0 0 1 0 11" />
+        </g>
+        <path class="slash" d="M16 9.5l5 5M21 9.5l-5 5" />
+      </svg>
+    </button>
   </div>
 
   <p class="footer-note">Shin-chan draws the <strong style="color:var(--x)">X</strong>, his rival draws the <strong style="color:var(--o)">O</strong>.</p>
@@ -439,10 +640,16 @@
   const MARK_X = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#crayon)" stroke="currentColor" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.95"><path d="M24 23 q26 26 52 54"/><path d="M77 22 q-27 27-53 55"/></g></svg>`;
   const MARK_O = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#crayon)" stroke="currentColor" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.95"><path d="M50 20 a30 30 0 1 0 0.1 0"/></g></svg>`;
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const gameEl = document.getElementById("game");
   const boardEl = document.getElementById("board");
+  const winLineEl = document.getElementById("win-line");
   const statusEl = document.getElementById("status");
   const statusText = document.getElementById("status-text");
   const turnDot = document.getElementById("turn-dot");
+  const playerXEl = document.getElementById("player-x");
+  const playerOEl = document.getElementById("player-o");
   const scoreXEl = document.getElementById("score-x");
   const scoreOEl = document.getElementById("score-o");
   const scoreDrawEl = document.getElementById("score-draw");
@@ -452,6 +659,7 @@
   const modeCpuBtn = document.getElementById("mode-cpu");
   const newRoundBtn = document.getElementById("new-round");
   const resetScoreBtn = document.getElementById("reset-score");
+  const soundBtn = document.getElementById("sound-toggle");
 
   const state = {
     board: Array(9).fill(""),
@@ -474,6 +682,77 @@
     boardEl.appendChild(button);
     cells.push(button);
   }
+
+  /* ---------- sound (synthesized, no audio files) ---------- */
+
+  const Sound = (() => {
+    let ctx = null;
+    let muted = false;
+    try { muted = localStorage.getItem("shinchan-ttt-muted") === "1"; } catch (_) { /* storage blocked */ }
+
+    function context() {
+      if (muted) return null;
+      if (!ctx) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return null;
+        ctx = new AudioCtor();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+
+    function note(freq, { type = "triangle", dur = 0.1, gain = 0.07, delay = 0 } = {}) {
+      const audio = context();
+      if (!audio) return;
+      const start = audio.currentTime + delay;
+      const osc = audio.createOscillator();
+      const amp = audio.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      amp.gain.setValueAtTime(0.0001, start);
+      amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(amp).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.03);
+    }
+
+    const play = {
+      place: () => note(560, { dur: 0.09 }),
+      cpu: () => note(320, { type: "sine", dur: 0.12, gain: 0.06 }),
+      win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+        note(f, { delay: i * 0.085, dur: 0.17, gain: 0.065 })),
+      lose: () => [392, 329.63, 261.63].forEach((f, i) =>
+        note(f, { type: "sawtooth", delay: i * 0.1, dur: 0.16, gain: 0.045 })),
+      draw: () => {
+        note(440, { dur: 0.13 });
+        note(415.3, { delay: 0.15, dur: 0.18, gain: 0.05 });
+      },
+      reset: () => note(700, { dur: 0.07, gain: 0.05 })
+    };
+
+    function renderButton() {
+      soundBtn.classList.toggle("muted", muted);
+      soundBtn.setAttribute("aria-pressed", String(!muted));
+      const label = muted ? "Unmute sound" : "Mute sound";
+      soundBtn.setAttribute("aria-label", label);
+      soundBtn.title = label;
+    }
+
+    function setMuted(next) {
+      muted = next;
+      try { localStorage.setItem("shinchan-ttt-muted", muted ? "1" : "0"); } catch (_) { /* storage blocked */ }
+      renderButton();
+      if (!muted) play.place();
+    }
+
+    soundBtn.addEventListener("click", () => setMuted(!muted));
+    renderButton();
+
+    return { play, isMuted: () => muted };
+  })();
+
+  /* ---------- helpers ---------- */
 
   function nameOf(player) {
     if (player === "X") return "Shin-chan";
@@ -521,6 +800,8 @@
     return minimax(state.board.slice(), "O").move;
   }
 
+  /* ---------- rendering ---------- */
+
   function setStatus(text, variant, player) {
     statusText.textContent = text;
     statusEl.className = "status" + (variant ? " " + variant : "");
@@ -529,6 +810,49 @@
     turnDot.style.boxShadow = player
       ? `0 0 0 3px color-mix(in srgb, var(--${player.toLowerCase()}) 22%, transparent)`
       : "none";
+  }
+
+  function drawWinLine(line, player) {
+    winLineEl.innerHTML = "";
+    if (!line) return;
+
+    const [first, , last] = line;
+    const center = (i) => ({ x: (i % 3) + 0.5, y: Math.floor(i / 3) + 0.5 });
+    const p1 = center(first);
+    const p2 = center(last);
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const overshoot = 0.36;
+    const x1 = p1.x - ux * overshoot;
+    const y1 = p1.y - uy * overshoot;
+    const x2 = p2.x + ux * overshoot;
+    const y2 = p2.y + uy * overshoot;
+    const cx = (x1 + x2) / 2 - uy * 0.06;
+    const cy = (y1 + y2) / 2 + ux * 0.06;
+
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", player === "X" ? "var(--x)" : "var(--o)");
+    path.setAttribute("stroke-width", "10");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    path.setAttribute("filter", "url(#crayon-line)");
+    path.setAttribute("opacity", "0.88");
+    winLineEl.appendChild(path);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const total = path.getTotalLength();
+    path.style.strokeDasharray = String(total);
+    path.style.strokeDashoffset = String(total);
+    requestAnimationFrame(() => {
+      path.style.transition = "stroke-dashoffset 0.42s cubic-bezier(0.2, 0.9, 0.3, 1)";
+      path.style.strokeDashoffset = "0";
+    });
   }
 
   function render() {
@@ -543,7 +867,7 @@
       cell.disabled = locked;
       cell.setAttribute(
         "aria-label",
-        `Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${mark ? (mark === "X" ? "Shin-chan" : nameOf("O")) : "empty"}` +
+        `Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${mark ? nameOf(mark) : "empty"}` +
           (cell.classList.contains("win") ? ", winning cell" : "")
       );
     });
@@ -551,6 +875,11 @@
     scoreXEl.textContent = state.score.x;
     scoreOEl.textContent = state.score.o;
     scoreDrawEl.textContent = state.score.draw;
+
+    playerXEl.classList.toggle("active", state.active && state.turn === "X");
+    playerOEl.classList.toggle("active", state.active && state.turn === "O");
+    playerXEl.setAttribute("aria-label", `${nameOf("X")}, ${state.score.x} wins`);
+    playerOEl.setAttribute("aria-label", `${nameOf("O")}, ${state.score.o} wins`);
 
     if (state.active) {
       const suffix = state.mode === "cpu" && state.turn === "O" ? " (thinking…)" : "'s turn";
@@ -567,16 +896,21 @@
 
     if (player === "X") {
       setStatus("Shin-chan wins! Ora ora ora!", "win", player);
+      Sound.play.win();
     } else if (player === "O") {
       setStatus(
         state.mode === "cpu" ? "Action Kamen wins! Justice served!" : "Kazama wins! Nice going!",
         "win",
         player
       );
+      if (state.mode === "cpu") Sound.play.lose();
+      else Sound.play.win();
     } else {
       setStatus("It's a draw! Let's do the butt dance!", "draw", null);
+      Sound.play.draw();
     }
     render();
+    drawWinLine(line, player);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     statusEl.animate(
       [{ transform: "scale(0.94) rotate(-2deg)" }, { transform: "scale(1) rotate(0deg)" }],
@@ -587,6 +921,8 @@
   function place(i, player) {
     if (!state.active || state.board[i]) return;
     state.board[i] = player;
+    if (state.mode === "cpu" && player === "O") Sound.play.cpu();
+    else Sound.play.place();
 
     const result = winnerOf(state.board);
     if (result) return finish(result.player, result.line);
@@ -618,11 +954,13 @@
     state.active = true;
     state.winLine = null;
     boardEl.removeAttribute("aria-busy");
+    winLineEl.innerHTML = "";
     render();
   }
 
   function setMode(mode) {
     state.mode = mode;
+    gameEl.dataset.mode = mode;
     mode2pBtn.setAttribute("aria-pressed", String(mode === "2p"));
     modeCpuBtn.setAttribute("aria-pressed", String(mode === "cpu"));
     labelXEl.textContent = "Shin-chan";
@@ -632,10 +970,11 @@
 
   mode2pBtn.addEventListener("click", () => setMode("2p"));
   modeCpuBtn.addEventListener("click", () => setMode("cpu"));
-  newRoundBtn.addEventListener("click", newRound);
+  newRoundBtn.addEventListener("click", () => { newRound(); Sound.play.reset(); });
   resetScoreBtn.addEventListener("click", () => {
     state.score = { x: 0, o: 0, draw: 0 };
     render();
+    Sound.play.reset();
     resetScoreBtn.textContent = "Score reset!";
     setTimeout(() => { resetScoreBtn.textContent = "Reset score"; }, 1200);
   });
