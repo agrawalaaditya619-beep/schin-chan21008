@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shin-chan Tic Tac Toe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #fffaf0;
+    --paper-2: #ffeec9;
+    --ink: #2f2419;
+    --muted: #8a7660;
+    --x: #e63946;      /* Shin-chan crayon red */
+    --o: #1b6ec2;      /* Kazama crayon blue */
+    --sky: #6ec6f2;
+    --sun: #ffd23f;
+    --win: #ffb703;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    color: var(--ink);
+    font-family: "Patrick Hand", "Comic Sans MS", "Chalkboard SE", ui-rounded, cursive, sans-serif;
+    background:
+      radial-gradient(700px 500px at 8% -10%, #cdeeff 0%, transparent 62%),
+      radial-gradient(620px 480px at 102% 108%, #ffe3b3 0%, transparent 60%),
+      linear-gradient(160deg, #fffdf7, #fdf1d8 55%, #ffe9ee);
+    overflow-x: hidden;
+  }
+
+  /* faint crayon scribble texture */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(115deg, rgba(230,57,70,0.05) 0 2px, transparent 2px 17px),
+      repeating-linear-gradient(65deg, rgba(27,110,194,0.05) 0 2px, transparent 2px 19px);
+    opacity: 0.75;
+  }
+
+  .game {
+    position: relative;
+    width: min(470px, 100%);
+    padding: 24px 24px 22px;
+    border-radius: 26px;
+    background: var(--paper);
+    border: 3px dashed #e9d6b0;
+    box-shadow:
+      0 24px 50px -24px rgba(120, 85, 40, 0.55),
+      0 3px 0 rgba(255, 255, 255, 0.9) inset;
+    transform: rotate(-0.5deg);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+  .shin {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 auto;
+    filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.08));
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.32rem;
+    line-height: 1.05;
+    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--x);
+    text-shadow: 1.5px 1.5px 0 #fff, 3px 3px 0 rgba(255, 178, 56, 0.6);
+  }
+
+  h1 span {
+    display: block;
+    font-family: "Patrick Hand", cursive;
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--o);
+    text-shadow: none;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .mode-switch {
+    display: flex;
+    flex: 0 0 auto;
+    padding: 3px;
+    border-radius: 999px;
+    background: #fff4dd;
+    border: 2px solid #ead9b8;
+  }
+
+  .mode-switch button {
+    border: 0;
+    background: transparent;
+    color: #a08b6d;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s, transform 0.12s;
+    white-space: nowrap;
+  }
+
+  .mode-switch button[aria-pressed="true"] {
+    color: #fff;
+    background: linear-gradient(180deg, #ffb703, #f59500);
+    box-shadow: 0 2px 0 #d98200;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    margin-bottom: 14px;
+    padding: 8px 16px;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: #fff6e2;
+    border: 2px solid #ead9b8;
+    border-radius: 16px;
+    position: relative;
+    transition: background 0.25s, border-color 0.25s;
+  }
+
+  /* speech-bubble tail */
+  .status::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: 26px;
+    width: 16px;
+    height: 16px;
+    background: inherit;
+    border-right: 2px solid #ead9b8;
+    border-bottom: 2px solid #ead9b8;
+    transform: rotate(45deg);
+    border-bottom-right-radius: 4px;
+  }
+
+  .status .turn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .turn-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--x);
+    box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.18);
+    color: var(--x);
+    transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+  }
+
+  .status.win {
+    background: #fff3b0;
+    border-color: var(--win);
+    color: #a35c00;
+  }
+  .status.win::after { border-color: var(--win); }
+  .status.draw { background: #eef6ff; border-color: #b6d8f5; color: #46769f; }
+  .status.draw::after { border-color: #b6d8f5; }
+
+  .board-wrap { position: relative; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    aspect-ratio: 1;
+  }
+
+  .cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 3px dashed #e2cfa8;
+    border-radius: var(--radius);
+    background: #fffdf6;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cell:nth-child(3n + 1) { border-color: #f3c6c0; }
+  .cell:nth-child(3n + 2) { border-color: #f7dda0; }
+  .cell:nth-child(3n + 3) { border-color: #bddef2; }
+
+  .cell:hover:not(:disabled) {
+    background: #fff8e4;
+    transform: translateY(-3px) rotate(-1.2deg);
+    box-shadow: 0 8px 0 -4px rgba(210, 180, 130, 0.5);
+  }
+
+  .cell:focus-visible {
+    outline: 3px solid var(--o);
+    outline-offset: 2px;
+  }
+
+  .cell:disabled { cursor: default; }
+
+  .cell .mark {
+    width: 74%;
+    height: 74%;
+    display: block;
+    animation: doodle 0.26s cubic-bezier(0.2, 1.5, 0.5, 1) both;
+  }
+
+  @keyframes doodle {
+    from { transform: scale(0.35) rotate(-14deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .cell.x .mark { color: var(--x); }
+  .cell.o .mark { color: var(--o); }
+
+  .cell.win {
+    background: #fffbe2;
+    border: 3px solid var(--win);
+    box-shadow: 0 0 0 3px rgba(255, 183, 3, 0.25), 0 8px 18px -10px rgba(255, 160, 0, 0.8);
+    animation: wobble 1.6s ease-in-out infinite;
+  }
+
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-1deg); }
+    50% { transform: rotate(1deg) scale(1.02); }
+  }
+
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-top: 16px;
+  }
+
+  .score {
+    padding: 8px 6px 7px;
+    text-align: center;
+    border-radius: 14px;
+    background: #fff6e2;
+    border: 2px solid #ead9b8;
+  }
+
+  .score .label {
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .score .value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
+  }
+
+  .score[data-player="x"] .value { color: var(--x); }
+  .score[data-player="o"] .value { color: var(--o); }
+  .score[data-player="draw"] .value { color: #b08968; }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.2s, background 0.2s, border-color 0.2s;
+  }
+
+  .btn:active { transform: translateY(2px); }
+  .btn:focus-visible { outline: 3px solid var(--o); outline-offset: 2px; }
+
+  .btn.primary {
+    color: #fff;
+    background: linear-gradient(180deg, #ff7b6b, #e63946);
+    box-shadow: 0 4px 0 #b32734;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.primary:active { box-shadow: 0 1px 0 #b32734; }
+
+  .btn.ghost {
+    color: #96795a;
+    background: #fffdf6;
+    border-color: #e6d4b2;
+    box-shadow: 0 4px 0 #ead9b8;
+  }
+
+  .btn.ghost:hover { color: var(--ink); background: #fff8e4; }
+  .btn.ghost:active { box-shadow: 0 1px 0 #ead9b8; }
+
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .footer-note {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 0.74rem;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+
+  @media (max-width: 420px) {
+    .game { padding: 16px; border-radius: 20px; }
+    h1 { font-size: 1.12rem; }
+    .shin { width: 44px; height: 44px; }
+    .mode-switch button { padding: 5px 8px; font-size: 0.72rem; }
+    .board { gap: 7px; }
+    .status { font-size: 0.92rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- crayon texture filter used by the X and O strokes -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <filter id="crayon" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+</svg>
+
+<main class="game" aria-labelledby="title">
+  <header>
+    <div class="brand">
+      <svg class="shin" viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="50" cy="55" rx="33" ry="31" fill="#ffe0bd" stroke="#3b2b20" stroke-width="2.6" />
+        <path d="M33 30 q7 -16 17 -9 q7 -12 17 -5 q11 -1 8 13" fill="#2c1d14" stroke="#2c1d14" stroke-width="3" stroke-linejoin="round" />
+        <path d="M22 43 q11 -7 20 -1" fill="none" stroke="#2c1d14" stroke-width="7" stroke-linecap="round" />
+        <path d="M58 42 q11 -7 20 -1" fill="none" stroke="#2c1d14" stroke-width="7" stroke-linecap="round" />
+        <circle cx="34" cy="55" r="4" fill="#2c1d14" />
+        <circle cx="66" cy="55" r="4" fill="#2c1d14" />
+        <ellipse cx="24" cy="65" rx="6.5" ry="4.5" fill="#ff9aa2" opacity="0.85" />
+        <ellipse cx="76" cy="65" rx="6.5" ry="4.5" fill="#ff9aa2" opacity="0.85" />
+        <path d="M38 69 q12 11 24 0" fill="none" stroke="#3b2b20" stroke-width="3" stroke-linecap="round" />
+      </svg>
+      <h1 id="title">Shin-chan Tic Tac Toe<span>Crayon Shin-chan edition</span></h1>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Game mode">
+      <button type="button" id="mode-2p" aria-pressed="true">2 Players</button>
+      <button type="button" id="mode-cpu" aria-pressed="false">vs Action Kamen</button>
+    </div>
+  </header>
+
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="turn"><span class="turn-dot" id="turn-dot"></span><span id="status-text">Shin-chan's turn</span></span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Shin-chan tic tac toe board"></div>
+  </div>
+
+  <div class="scoreboard" aria-label="Scoreboard">
+    <div class="score" data-player="x">
+      <span class="label" id="label-x">Shin-chan</span>
+      <span class="value" id="score-x">0</span>
+    </div>
+    <div class="score" data-player="draw">
+      <span class="label">Draws</span>
+      <span class="value" id="score-draw">0</span>
+    </div>
+    <div class="score" data-player="o">
+      <span class="label" id="label-o">Kazama</span>
+      <span class="value" id="score-o">0</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="new-round">New round</button>
+    <button type="button" class="btn ghost" id="reset-score">Reset score</button>
+  </div>
+
+  <p class="footer-note">Shin-chan draws the <strong style="color:var(--x)">X</strong>, his rival draws the <strong style="color:var(--o)">O</strong>.</p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const WIN_LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+  ];
+
+  const MARK_X = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#crayon)" stroke="currentColor" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.95"><path d="M24 23 q26 26 52 54"/><path d="M77 22 q-27 27-53 55"/></g></svg>`;
+  const MARK_O = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#crayon)" stroke="currentColor" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.95"><path d="M50 20 a30 30 0 1 0 0.1 0"/></g></svg>`;
+
+  const boardEl = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  const statusText = document.getElementById("status-text");
+  const turnDot = document.getElementById("turn-dot");
+  const scoreXEl = document.getElementById("score-x");
+  const scoreOEl = document.getElementById("score-o");
+  const scoreDrawEl = document.getElementById("score-draw");
+  const labelXEl = document.getElementById("label-x");
+  const labelOEl = document.getElementById("label-o");
+  const mode2pBtn = document.getElementById("mode-2p");
+  const modeCpuBtn = document.getElementById("mode-cpu");
+  const newRoundBtn = document.getElementById("new-round");
+  const resetScoreBtn = document.getElementById("reset-score");
+
+  const state = {
+    board: Array(9).fill(""),
+    turn: "X",
+    active: true,
+    winLine: null,
+    mode: "2p",
+    score: { x: 0, o: 0, draw: 0 }
+  };
+
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "cell";
+    button.setAttribute("role", "gridcell");
+    button.setAttribute("aria-label", `Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: empty`);
+    button.dataset.index = String(i);
+    button.addEventListener("click", () => onCellClick(i));
+    boardEl.appendChild(button);
+    cells.push(button);
+  }
+
+  function nameOf(player) {
+    if (player === "X") return "Shin-chan";
+    return state.mode === "cpu" ? "Action Kamen" : "Kazama";
+  }
+
+  function winnerOf(board) {
+    for (const line of WIN_LINES) {
+      const [a, b, c] = line;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return { player: board[a], line };
+      }
+    }
+    return null;
+  }
+
+  function isFull(board) {
+    return board.every(Boolean);
+  }
+
+  function minimax(board, player) {
+    const result = winnerOf(board);
+    if (result) return { score: result.player === "O" ? 10 : -10 };
+    if (isFull(board)) return { score: 0 };
+
+    let best = null;
+    for (let i = 0; i < 9; i++) {
+      if (board[i]) continue;
+      board[i] = player;
+      const { score } = minimax(board, player === "O" ? "X" : "O");
+      board[i] = "";
+      const candidate = score + (player === "O" ? -1 : 1) * 0.01; // prefer faster wins
+      if (!best || (player === "O" ? candidate > best.score : candidate < best.score)) {
+        best = { score: candidate, move: i };
+      }
+    }
+    return best;
+  }
+
+  function cpuMove() {
+    const free = state.board.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+    if (!free.length) return -1;
+    // Slight opening variety is nice, but never weaken the AI.
+    if (free.length === 9) return 4;
+    return minimax(state.board.slice(), "O").move;
+  }
+
+  function setStatus(text, variant, player) {
+    statusText.textContent = text;
+    statusEl.className = "status" + (variant ? " " + variant : "");
+    turnDot.style.background = player ? `var(--${player.toLowerCase()})` : "transparent";
+    turnDot.style.color = turnDot.style.background;
+    turnDot.style.boxShadow = player
+      ? `0 0 0 3px color-mix(in srgb, var(--${player.toLowerCase()}) 22%, transparent)`
+      : "none";
+  }
+
+  function render() {
+    state.board.forEach((mark, i) => {
+      const cell = cells[i];
+      cell.classList.toggle("x", mark === "X");
+      cell.classList.toggle("o", mark === "O");
+      cell.classList.toggle("win", Boolean(state.winLine && state.winLine.includes(i)));
+      if (mark && !cell.firstChild) cell.innerHTML = mark === "X" ? MARK_X : MARK_O;
+      if (!mark && cell.firstChild) cell.innerHTML = "";
+      const locked = Boolean(mark) || !state.active;
+      cell.disabled = locked;
+      cell.setAttribute(
+        "aria-label",
+        `Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${mark ? (mark === "X" ? "Shin-chan" : nameOf("O")) : "empty"}` +
+          (cell.classList.contains("win") ? ", winning cell" : "")
+      );
+    });
+
+    scoreXEl.textContent = state.score.x;
+    scoreOEl.textContent = state.score.o;
+    scoreDrawEl.textContent = state.score.draw;
+
+    if (state.active) {
+      const suffix = state.mode === "cpu" && state.turn === "O" ? " (thinking…)" : "'s turn";
+      setStatus(`${nameOf(state.turn)}${suffix}`, "", state.turn);
+    }
+  }
+
+  function finish(player, line) {
+    state.active = false;
+    state.winLine = line || null;
+    if (player === "X") state.score.x++;
+    else if (player === "O") state.score.o++;
+    else state.score.draw++;
+
+    if (player === "X") {
+      setStatus("Shin-chan wins! Ora ora ora!", "win", player);
+    } else if (player === "O") {
+      setStatus(
+        state.mode === "cpu" ? "Action Kamen wins! Justice served!" : "Kazama wins! Nice going!",
+        "win",
+        player
+      );
+    } else {
+      setStatus("It's a draw! Let's do the butt dance!", "draw", null);
+    }
+    render();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    statusEl.animate(
+      [{ transform: "scale(0.94) rotate(-2deg)" }, { transform: "scale(1) rotate(0deg)" }],
+      { duration: 280, easing: "cubic-bezier(0.2, 1.4, 0.4, 1)" }
+    );
+  }
+
+  function place(i, player) {
+    if (!state.active || state.board[i]) return;
+    state.board[i] = player;
+
+    const result = winnerOf(state.board);
+    if (result) return finish(result.player, result.line);
+    if (isFull(state.board)) return finish(null, null);
+
+    state.turn = player === "X" ? "O" : "X";
+    render();
+
+    if (state.mode === "cpu" && state.turn === "O") {
+      boardEl.setAttribute("aria-busy", "true");
+      setTimeout(() => {
+        boardEl.removeAttribute("aria-busy");
+        if (!state.active) return;
+        const move = cpuMove();
+        if (move >= 0) place(move, "O");
+      }, 380);
+    }
+  }
+
+  function onCellClick(i) {
+    if (!state.active) return;
+    if (state.mode === "cpu" && state.turn === "O") return;
+    place(i, state.turn);
+  }
+
+  function newRound() {
+    state.board = Array(9).fill("");
+    state.turn = "X";
+    state.active = true;
+    state.winLine = null;
+    boardEl.removeAttribute("aria-busy");
+    render();
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    mode2pBtn.setAttribute("aria-pressed", String(mode === "2p"));
+    modeCpuBtn.setAttribute("aria-pressed", String(mode === "cpu"));
+    labelXEl.textContent = "Shin-chan";
+    labelOEl.textContent = mode === "cpu" ? "Action Kamen" : "Kazama";
+    newRound();
+  }
+
+  mode2pBtn.addEventListener("click", () => setMode("2p"));
+  modeCpuBtn.addEventListener("click", () => setMode("cpu"));
+  newRoundBtn.addEventListener("click", newRound);
+  resetScoreBtn.addEventListener("click", () => {
+    state.score = { x: 0, o: 0, draw: 0 };
+    render();
+    resetScoreBtn.textContent = "Score reset!";
+    setTimeout(() => { resetScoreBtn.textContent = "Reset score"; }, 1200);
+  });
+
+  // Keyboard: arrow keys move focus around the grid like a real grid widget.
+  boardEl.addEventListener("keydown", (event) => {
+    const active = document.activeElement;
+    if (!active || !active.classList.contains("cell")) return;
+    const index = Number(active.dataset.index);
+    const row = Math.floor(index / 3);
+    const col = index % 3;
+    let next = null;
+    if (event.key === "ArrowRight") next = row * 3 + ((col + 1) % 3);
+    else if (event.key === "ArrowLeft") next = row * 3 + ((col + 2) % 3);
+    else if (event.key === "ArrowDown") next = ((row + 1) % 3) * 3 + col;
+    else if (event.key === "ArrowUp") next = ((row + 2) % 3) * 3 + col;
+    if (next !== null) {
+      event.preventDefault();
+      cells[next].focus();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
