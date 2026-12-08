@@ -1,0 +1,14 @@
+# Ignore scratch files from local profiling / experiments
+__*.html
+__*.cjs
+bench-*.json
+bench-*.jsonl
+
+# Dependencies (the game itself has none)
+node_modules/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.log
